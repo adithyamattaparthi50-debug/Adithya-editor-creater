@@ -1,4 +1,4 @@
-🎬 EditX – Video Editing Services App
+EditX – Video Editing Services App
 
 "Platform" (https://img.shields.io/badge/Platform-Android-green)
 "Technology" (https://img.shields.io/badge/Technology-HTML%20CSS%20JS-blue)
