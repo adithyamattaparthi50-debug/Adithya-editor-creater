@@ -284,3 +284,9 @@ if(/^[A-Za-z0-9._]{1,30}$/.test(INSTAGRAM)){
 
   document.querySelector('#igMissing').hidden = true;
 }
+{
+const WHATSAPP = "+91 7842648008";
+const INSTAGRAM = "_calle_king_adithya_01";
+const WHATSAPP = "+91 7842648008";
+const INSTAGRAM = "_call_me_king_adithya_01";
+}
