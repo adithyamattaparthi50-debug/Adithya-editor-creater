@@ -1,6 +1,9 @@
 EditX – Video Editing Service app
 
 📱 About EditX
+![Platform](https://img.shields.io/badge/Platform-Android-green)
+![Technology](https://img.shields.io/badge/Technology-HTML%20CSS%20JS-blue)
+![Backend](https://img.shields.io/badge/Backend-Python-yellow)
 
 EditX is an Android-based video editing services application that allows customers to explore affordable editing services, place orders, view portfolios and provide feedback.
 
