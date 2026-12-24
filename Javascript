@@ -1,0 +1,286 @@
+const services = [
+  {id:1, name:"Basic video editing", price:30, icon:"🎬"},
+  {id:2, name:"Instagram Reel", price:40, icon:"📱"},
+  {id:3, name:"YouTube thumbnail", price:40, icon:"🖼️"},
+  {id:4, name:"Poster design", price:150, icon:"🎨"},
+  {id:5, name:"YouTube video editing", price:30, icon:"▶️"},
+  {id:6, name:"Logo animation", price:50, icon:"✨"},
+  {id:7, name:"Business promotion", price:80, icon:"🏪"},
+  {id:8, name:"College event video", price:100, icon:"🎓"}
+];
+
+const nav = [
+  ["home","Home"],
+  ["order","Order"],
+  ["portfolio","Portfolio"],
+  ["orders","My Orders"],
+  ["contact","Contact"]
+];
+
+function go(id){
+  if(!nav.some(item => item[0] === id)) return;
+
+  document.querySelectorAll('section').forEach(x =>
+    x.classList.toggle('show', x.id === id)
+  );
+
+  document.querySelectorAll('nav button').forEach(b =>
+    b.classList.toggle('active', b.dataset.id === id)
+  );
+
+  window.scrollTo(0,0);
+}
+
+document.querySelector('#nav').innerHTML =
+  nav.map(([id,label]) =>
+    `<button data-id="${id}" onclick="go('${id}')">
+      ${label}
+    </button>`
+  ).join('');
+
+document.querySelector('[data-id=home]')
+  .classList.add('active');
+
+const select = document.querySelector('#serviceSelect');
+const qty = document.querySelector('#quantity');
+
+select.innerHTML = services.map(s =>
+  `<option value="${s.id}">
+    ${s.name} — ₹${s.price}
+  </option>`
+).join('');
+
+document.querySelector('#services').innerHTML =
+  services.map(s => `
+    <div class="card">
+      <div class="emoji">${s.icon}</div>
+      <h3>${s.name}</h3>
+      <div class="price">₹${s.price}</div>
+      <button class="primary"
+        onclick="choose(${s.id})">
+        Order
+      </button>
+    </div>
+  `).join('');
+
+function choose(id){
+  select.value = id;
+  calculate();
+  go('order');
+}
+
+function calculate(){
+  const service = services.find(
+    s => s.id === Number(select.value)
+  );
+
+  if(!service) return;
+
+  const quantity = Math.max(
+    1, Math.min(20, Number(qty.value) || 1)
+  );
+
+  document.querySelector('#total').textContent =
+    '₹' + service.price * quantity;
+}
+
+select.addEventListener('change', calculate);
+qty.addEventListener('input', calculate);
+
+function escapeText(value){
+  return String(value ?? '').replace(
+    /[&<>"']/g,
+    c => ({
+      '&':'&amp;',
+      '<':'&lt;',
+      '>':'&gt;',
+      '"':'&quot;',
+      "'":'&#39;'
+    }[c])
+  );
+}
+
+// Add your actual studio contact details
+const WHATSAPP = "";
+const INSTAGRAM = "";
+
+const storageKey = 'editx_orders_v1';
+
+const output = document.querySelector('#result');
+const orderForm = document.querySelector('#orderForm');
+
+function readOrders(){
+  try{
+    const data = JSON.parse(
+      localStorage.getItem(storageKey) || '[]'
+    );
+    return Array.isArray(data) ? data : [];
+  }catch(e){
+    return [];
+  }
+}
+
+function saveOrders(data){
+  localStorage.setItem(
+    storageKey, JSON.stringify(data)
+  );
+}
+
+orderForm.addEventListener('submit', e => {
+
+  e.preventDefault();
+
+  const data = Object.fromEntries(
+    new FormData(orderForm)
+  );
+
+  const service = services.find(
+    s => s.id === Number(data.service)
+  );
+
+  const quantity = Number(data.quantity);
+  const name = data.name.trim();
+  const details = data.details.trim();
+
+  if(
+    !service ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 20 ||
+    !/^[6-9][0-9]{9}$/.test(data.phone) ||
+    !name ||
+    details.length < 5
+  ){
+    output.textContent =
+      'Please enter valid customer details.';
+    return;
+  }
+
+  const order = {
+    id: 'EX' + Date.now(),
+    name: name,
+    phone: data.phone,
+    service: service.name,
+    quantity: quantity,
+    total: service.price * quantity,
+    details: details,
+    reference: data.reference.trim(),
+    status: 'Draft — not sent',
+    created_at: new Date().toLocaleString('en-IN')
+  };
+
+  try{
+    saveOrders([order, ...readOrders()]);
+  }catch(error){
+    output.textContent =
+      'Unable to save order locally.';
+    return;
+  }
+
+  output.className = 'notice';
+  output.replaceChildren();
+
+  const summary = document.createElement('p');
+
+  summary.textContent =
+    'Order draft saved! ID: ' + order.id +
+    '\nEstimated total: ₹' + order.total +
+    '\nStatus: ' + order.status;
+
+  output.append(summary);
+
+  if(/^91[6-9][0-9]{9}$/.test(WHATSAPP)){
+
+    const message = [
+      'EditX order request',
+      'ID: ' + order.id,
+      'Name: ' + name,
+      'Phone: ' + order.phone,
+      'Service: ' + order.service,
+      'Quantity: ' + quantity,
+      'Estimated total: ₹' + order.total,
+      'Details: ' + details,
+      'Reference: ' + (order.reference || 'None')
+    ].join('\n');
+
+    const link = document.createElement('a');
+
+    link.href =
+      'https://wa.me/' + WHATSAPP +
+      '?text=' + encodeURIComponent(message);
+
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.textContent = 'Open WhatsApp to send order';
+
+    output.append(link);
+
+  }else{
+
+    const note = document.createElement('p');
+
+    note.textContent =
+      'WhatsApp is not configured. Order saved locally.';
+
+    output.append(note);
+  }
+
+  orderForm.reset();
+  calculate();
+});
+
+// Order history
+document.querySelector('#historyForm')
+.addEventListener('submit', e => {
+
+  e.preventDefault();
+
+  const history = document.querySelector('#history');
+
+  const phone = new FormData(e.target).get('phone');
+
+  const orders = readOrders().filter(
+    order => order.phone === phone
+  );
+
+  history.innerHTML = orders.length
+    ? orders.map(order => `
+      <div class="card order">
+        <strong>Order #${escapeText(order.id)}</strong>
+        <h3>${escapeText(order.service)}</h3>
+        <p>₹${escapeText(order.total)}</p>
+        <p>Quantity: ${escapeText(order.quantity)}</p>
+        <p>${escapeText(order.status)}</p>
+        <small>${escapeText(order.created_at)}</small>
+      </div>
+    `).join('')
+    : 'No orders found on this device.';
+});
+
+// WhatsApp contact
+if(/^91[6-9][0-9]{9}$/.test(WHATSAPP)){
+
+  const link = document.querySelector('#wa');
+
+  link.hidden = false;
+  link.href = 'https://wa.me/' + WHATSAPP;
+  link.rel = 'noopener noreferrer';
+
+  document.querySelector('#waLabel')
+    .textContent = 'Available';
+}
+
+// Instagram contact
+if(/^[A-Za-z0-9._]{1,30}$/.test(INSTAGRAM)){
+
+  const link = document.querySelector('#ig');
+
+  link.hidden = false;
+
+  link.href =
+    'https://www.instagram.com/' + INSTAGRAM + '/';
+
+  link.rel = 'noopener noreferrer';
+
+  document.querySelector('#igMissing').hidden = true;
+}
